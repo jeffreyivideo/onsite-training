@@ -8,7 +8,7 @@
     :root { --primary: #0056b3; --green: #28a745; --red: #dc3545; }
     * { box-sizing: border-box; }
     body {
-      background-image: url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?q=80&w=2074&auto=format&fit=crop');
+      background-image: url('https://images.unsplash.com/photo-1556388158-158ea5ccacbd?q=80&w=2070&auto=format&fit=crop');
       background-size: cover;
       background-position: center;
       background-attachment: fixed;
@@ -74,9 +74,9 @@
     .btn-submit:disabled { background: #99b8d9; cursor: not-allowed; }
 
     /* 歷史紀錄卡片 */
-    .record-card { background: #fff; border-radius: 10px; padding: 15px; margin-bottom: 12px; border: 1px solid #e9ecef; border-left: 5px solid var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
-    .record-title { font-weight: bold; font-size: 16px; color: var(--primary); margin-bottom: 6px; }
-    .record-meta { font-size: 13px; color: #555; line-height: 1.6; }
+    .record-card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 12px; border: 1px solid #e9ecef; border-left: 5px solid var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.05); text-align: left; }
+    .record-title { font-weight: bold; font-size: 16px; color: var(--primary); margin-bottom: 8px; }
+    .record-meta { font-size: 14px; color: #444; line-height: 1.8; }
     .btn-report { margin-top: 10px; background: var(--green); color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; }
 
     /* Modal 共用 */
@@ -114,7 +114,7 @@
 </head>
 <body>
   <div class="container">
-    <img src="./logo.png" alt="信實集團Logo" class="logo-img" onerror="this.style.display='none'">
+    <img src="https://jeffreyivideo.github.io/airport-training-system/logo.png" alt="信實集團Logo" class="logo-img">
     <h1 class="main-title">現場教育訓練紀錄系統</h1>
 
     <div class="tabs">
@@ -229,7 +229,7 @@
           <option value="夜班">夜班</option>
         </select>
       </div>
-      <div id="recordsContainer" style="text-align:center; padding:30px; color:#666;">載入紀錄中...</div>
+      <div id="recordsContainer">載入紀錄中...</div>
     </div>
   </div>
 
@@ -509,6 +509,16 @@
         .catch(() => { container.innerHTML = '<span style="color:red;">讀取失敗，請檢查 GAS 網址</span>'; });
     }
 
+    function formatCleanDate(dStr) {
+      if (!dStr) return '';
+      const d = new Date(dStr);
+      if (!isNaN(d.getTime())) {
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+      return dStr;
+    }
+
     function renderRecords() {
       const fT = document.getElementById('filterTerminal').value;
       const fS = document.getElementById('filterShift').value;
@@ -516,21 +526,27 @@
       const container = document.getElementById('recordsContainer');
 
       if (list.length === 0) {
-        container.innerHTML = '<div style="padding:20px; color:#666;">尚無符合條件的訓練紀錄</div>';
+        container.innerHTML = '<div style="text-align:center; padding:20px; color:#666;">尚無符合條件的訓練紀錄</div>';
         return;
       }
 
-      container.innerHTML = list.map(r => `
-        <div class="record-card">
-          <div class="record-title">${r.course}</div>
-          <div class="record-meta">
-            📅 ${r.date} (${r.timeRange}) 📍 ${r.terminal}・${r.shift}<br>
-            🏢 地點：${r.location} 👥 人數：${r.count} 人 📷 照片：${(r.photoUrls || []).length} 張<br>
-            👤 人員：${r.names}
+      container.innerHTML = list.map(r => {
+        const cleanDate = formatCleanDate(r.date);
+        const safeRecord = JSON.stringify({ ...r, date: cleanDate }).replace(/'/g, "&#39;");
+        return `
+          <div class="record-card">
+            <div class="record-title">${r.course}</div>
+            <div class="record-meta">
+              <div>📅 時間：${cleanDate}（${r.timeRange}）</div>
+              <div>📍 單位：${r.terminal}・${r.shift}</div>
+              <div>🏢 地點：${r.location}</div>
+              <div>👥 人數：${r.count} 人 📷 照片：${(r.photoUrls || []).length} 張</div>
+              <div>👤 人員：${r.names}</div>
+            </div>
+            <button class="btn-report" onclick='openReport(${safeRecord})'>📄 產生 A4 報表 / 列印</button>
           </div>
-          <button class="btn-report" onclick='openReport(${JSON.stringify(r).replace(/'/g, "&#39;")})'>📄 產生 A4 報表 / 列印</button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function openReport(r) {
@@ -556,8 +572,8 @@
 
       document.getElementById('reportContent').innerHTML = `
         <div style="text-align:center; margin-bottom:6px;">
-          <img src="./logo.png" style="max-height:48px;" onerror="this.style.display='none'">
-          <h2 style="margin:4px 0;">現場職業安全衛生教育訓練紀錄表</h2>
+          <img src="https://jeffreyivideo.github.io/airport-training-system/logo.png" style="max-height:48px;">
+          <h2 style="margin:4px 0;">現場教育訓練紀錄表</h2>
         </div>
         <div style="text-align:right; font-size:12px; margin-bottom:6px;">紀錄編號：${r.id}</div>
         <table class="report-table">
