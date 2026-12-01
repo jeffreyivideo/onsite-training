@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>現場教育訓練紀錄與報表系統</title>
+  <style>
+    :root { --primary: #0056b3; --green: #28a745; --bg: #f4f7f6; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', '微軟正黑體', sans-serif; background: var(--bg); margin: 0; padding: 15px; color: #333; }
+    .container { max-width: 720px; margin: 0 auto; }
+
+    /* 頁首與頁籤 */
+    .header { background: linear-gradient(135deg, #0056b3, #007bff); color: #fff; padding: 18px 20px; border-radius: 12px; margin-bottom: 16px; text-align: center; box-shadow: 0 4px 12px rgba(0,86,179,0.2); }
+    .header h1 { margin: 0; font-size: 1.35em; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+    .tab-btn { flex: 1; padding: 12px; border: 2px solid var(--primary); background: #fff; color: var(--primary); border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* 表單卡片 */
+    .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
+    .form-group { margin-bottom: 14px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; color: #2c3e50; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #ced4da; border-radius: 8px; font-size: 15px; font-family: inherit; }
+    textarea { resize: vertical; min-height: 75px; }
+
+    /* 簽名板 */
+    .sign-wrapper { border: 2px dashed #adb5bd; border-radius: 8px; background: #fafafa; position: relative; touch-action: none; }
+    canvas#signCanvas { width: 100%; height: 180px; display: block; cursor: crosshair; }
+    .sign-tools { display: flex; justify-content: flex-end; margin-top: 6px; }
+    .btn-clear { background: #6c757d; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+
+    /* 照片預覽 */
+    .photo-preview { margin-top: 10px; max-width: 100%; max-height: 240px; border-radius: 8px; display: none; border: 1px solid #ddd; }
+
+    /* 送出按鈕 */
+    .btn-submit { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .btn-submit:disabled { background: #99b8d9; cursor: not-allowed; }
+
+    /* 歷史紀錄卡片 */
+    .record-card { background: #fff; border-radius: 10px; padding: 15px; margin-bottom: 12px; border-left: 5px solid var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+    .record-title { font-weight: bold; font-size: 16px; color: var(--primary); margin-bottom: 6px; }
+    .record-meta { font-size: 13px; color: #555; line-height: 1.6; }
+    .btn-report { margin-top: 10px; background: var(--green); color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; }
+
+    /* 報表預覽 Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 9999; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 20px 10px; }
+    .modal-overlay.active { display: flex; }
+    .report-sheet { background: #fff; width: 100%; max-width: 780px; padding: 28px; border-radius: 8px; color: #000; }
+    .report-actions { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 16px; }
+    .report-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    .report-table th, .report-table td { border: 1px solid #000; padding: 10px; text-align: left; vertical-align: top; }
+    .report-table th { background: #f2f2f2; width: 18%; font-weight: bold; text-align: center; }
+    .report-img { max-width: 100%; max-height: 320px; display: block; margin: 8px auto; border: 1px solid #ccc; }
+    .report-sign { max-height: 90px; display: block; }
+
+    /* 列印專用樣式 (隱藏操作按鈕，只印出乾淨 A4 報表) */
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container, .report-actions { display: none !important; }
+      .modal-overlay { position: static; background: none; padding: 0; display: block !important; }
+      .report-sheet { box-shadow: none; padding: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📋 現場教育訓練紀錄系統</h1>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('form', this)">📝 現場訓練填報</button>
+      <button class="tab-btn" onclick="switchTab('list', this)">📄 紀錄查詢與報表</button>
+    </div>
+
+    <!-- 頁籤 1：填報表單 -->
+    <div id="tab-form" class="tab-content active">
+      <form id="trainingForm" class="card" onsubmit="submitForm(event)">
+        <div class="form-row">
+          <div class="form-group">
+            <label>航廈 *</label>
+            <select id="terminal" required>
+              <option value="">請選擇</option>
+              <option value="一航">第一航廈 (一航)</option>
+              <option value="二航">第二航廈 (二航)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>班別 *</label>
+            <select id="shift" required>
+              <option value="">請選擇</option>
+              <option value="早班">早班</option>
+              <option value="中班">中班</option>
+              <option value="夜班">夜班</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>受訓日期 *</label>
+            <input type="date" id="trainDate" required>
+          </div>
+          <div class="form-group">
+            <label>受訓時間 *</label>
+            <input type="text" id="timeRange" placeholder="例：09:00-09:30" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>作業類別 *</label>
+          <select id="category" onchange="updateCourseOptions()" required>
+            <option value="">請選擇類別</option>
+            <option value="一般清潔作業">一般清潔作業</option>
+            <option value="共同作業">共同作業</option>
+            <option value="機械設備使用">機械設備使用</option>
+            <option value="施設備與駕駛作業">施設備與駕駛作業</option>
+            <option value="其他作業">其他作業</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>訓練課程名稱 *</label>
+          <select id="course" required>
+            <option value="">請先選擇上方作業類別</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>受訓地點 *</label>
+            <input type="text" id="location" placeholder="例：管制區北長廊A6廁所" required>
+          </div>
+          <div class="form-group">
+            <label>受訓人數 *</label>
+            <input type="number" id="count" min="1" placeholder="輸入人數" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>受訓人員姓名 *</label>
+          <textarea id="names" placeholder="請輸入受訓人員姓名（以頓號或空白分隔，例：王小明、林小華）" required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>現場教育訓練照片（自動壓縮上傳）</label>
+          <input type="file" id="photoInput" accept="image/*" capture="environment" onchange="handlePhoto(event)">
+          <img id="photoPreview" class="photo-preview" alt="照片預覽">
+        </div>
+
+        <div class="form-group">
+          <label>講師／受訓代表簽名 *</label>
+          <div class="sign-wrapper">
+            <canvas id="signCanvas"></canvas>
+          </div>
+          <div class="sign-tools">
+            <button type="button" class="btn-clear" onclick="clearSign()">清除重簽</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitBtn">提交紀錄並存檔</button>
+      </form>
+    </div>
+
+    <!-- 頁籤 2：歷史紀錄與報表 -->
+    <div id="tab-list" class="tab-content">
+      <div class="card" style="padding:12px;">
+        <div class="form-row">
+          <select id="filterTerminal" onchange="renderRecords()">
+            <option value="">全部航廈</option>
+            <option value="一航">一航</option>
+            <option value="二航">二航</option>
+          </select>
+          <select id="filterShift" onchange="renderRecords()">
+            <option value="">全部班別</option>
+            <option value="早班">早班</option>
+            <option value="中班">中班</option>
+            <option value="夜班">夜班</option>
+          </select>
+        </div>
+      </div>
+      <div id="recordsContainer" style="text-align:center; padding:30px; color:#666;">載入紀錄中...</div>
+    </div>
+  </div>
+
+  <!-- A4 報表預覽 Modal -->
+  <div class="modal-overlay" id="reportModal">
+    <div class="report-sheet">
+      <div class="report-actions">
+        <button class="btn-report" style="margin:0; background:#0056b3;" onclick="window.print()">🖨️ 列印 / 另存 PDF</button>
+        <button class="btn-clear" onclick="document.getElementById('reportModal').classList.remove('active')">關閉</button>
+      </div>
+      <div id="reportContent"></div>
+    </div>
+  </div>
+
+  <script>
+    // ⚠️ 請貼上您的 Apps Script 網頁應用程式網址
+    const GAS_URL = '請將您的_GAS_網頁應用程式網址_貼在這裡';
+
+    // 內建 SOP 課程選單
+    const COURSE_MAP = {
+      "一般清潔作業": [
+        "廁所清潔作業 (含KPI 6+1/耗材)", "地面清洗作業", "環境除臭及消毒作業",
+        "抹布及平板布顏色區分", "抹布八折法", "嘔吐物處理作業", "飲料傾倒清潔作業",
+        "天花板漏水處理作業", "設施設備損壞/異常通報作業", "拾獲遺失物處理作業",
+        "緊急按鈕解除作業(廁間/電扶梯)", "垃圾收集暨清潔作業", "候機室/大廳設施設備清潔",
+        "哺乳室設施設備清潔", "玻璃與鏡面清潔作業", "不鏽鋼清潔作業", "行李處理場、機坪作業"
+      ],
+      "共同作業": [
+        "危害性化學品分裝、稀釋作業", "個人防護穿脫作業", "火災緊急應變(含滅火器)",
+        "地震緊急應變", "豪大雨緊急應變"
+      ],
+      "機械設備使用": [
+        "背負式噴霧機", "背負式吸塵器", "乾濕兩用吸塵器", "駕駛式洗地車",
+        "打蠟機/石材晶化機", "地毯清洗機", "次氯酸水機", "高空工作車/升降平台操作",
+        "智能除菌/吸塵機器人", "ATP檢測儀/測光儀"
+      ],
+      "施設備與駕駛作業": [
+        "工作推車使用與擺放", "手推車/大型垃圾推車使用", "A字梯使用", "駕駛公務車/電動巡檢車"
+      ],
+      "其他作業": [
+        "服務禮儀與旅客應對", "管制區通行與門禁規範", "發現可疑人事物處置",
+        "滑倒/跌倒/墜落危害告知", "CPR與AED急救訓練", "桃機服務處公告宣導"
+      ]
+    };
+
+    let compressedPhotoBase64 = "";
+    let allRecords = [];
+    let isDrawing = false, hasSigned = false;
+
+    // 預設帶入今天日期
+    document.getElementById('trainDate').valueAsDate = new Date();
+
+    // 連動更新課程下拉選單
+    function updateCourseOptions() {
+      const cat = document.getElementById('category').value;
+      const sel = document.getElementById('course');
+      sel.innerHTML = '<option value="">請選擇課程</option>';
+      if (COURSE_MAP[cat]) {
+        COURSE_MAP[cat].forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c;
+          sel.appendChild(opt);
+        });
+      }
+    }
+
+    // 頁籤切換
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + name).classList.add('active');
+      if (name === 'list') loadRecords();
+    }
+
+    // === 簽名板初始化 (支援滑鼠與手機觸控) ===
+    const canvas = document.getElementById('signCanvas');
+    const ctx = canvas.getContext('2d');
+    function resizeCanvas() {
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      canvas.width = canvas.offsetWidth * ratio;
+      canvas.height = canvas.offsetHeight * ratio;
+      ctx.scale(ratio, ratio);
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#000';
+    }
+    window.addEventListener('load', resizeCanvas);
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+    function startDraw(e) { e.preventDefault(); isDrawing = true; hasSigned = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+    function draw(e) { if (!isDrawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+    function endDraw() { isDrawing = false; }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', draw, { passive: false });
+    canvas.addEventListener('touchend', endDraw);
+
+    function clearSign() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hasSigned = false;
+    }
+
+    // === 照片自動壓縮 (最大寬度 1000px，品質 0.7) ===
+    function handlePhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const maxW = 1000;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const c = document.createElement('canvas');
+          c.width = img.width * scale;
+          c.height = img.height * scale;
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          compressedPhotoBase64 = c.toDataURL('image/jpeg', 0.7);
+          const preview = document.getElementById('photoPreview');
+          preview.src = compressedPhotoBase64;
+          preview.style.display = 'block';
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // === 提交表單 ===
+    function submitForm(e) {
+      e.preventDefault();
+      if (!hasSigned) { alert('請先在簽名區完成簽名！'); return; }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '資料與照片上傳中，請稍候...';
+
+      const payload = {
+        terminal: document.getElementById('terminal').value,
+        shift: document.getElementById('shift').value,
+        date: document.getElementById('trainDate').value,
+        timeRange: document.getElementById('timeRange').value,
+        category: document.getElementById('category').value,
+        course: document.getElementById('course').value,
+        location: document.getElementById('location').value,
+        count: document.getElementById('count').value,
+        names: document.getElementById('names').value,
+        photoBase64: compressedPhotoBase64,
+        signBase64: canvas.toDataURL('image/png')
+      };
+
+      fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.success) {
+          alert(`✅ 教育訓練紀錄已建檔！\n編號：${res.id}`);
+          document.getElementById('trainingForm').reset();
+          document.getElementById('trainDate').valueAsDate = new Date();
+          document.getElementById('photoPreview').style.display = 'none';
+          compressedPhotoBase64 = "";
+          clearSign();
+        } else {
+          alert('❌ 上傳失敗：' + res.message);
+        }
+      })
+      .catch(() => alert('❌ 網路錯誤，請稍後再試'))
+      .finally(() => {
+        btn.disabled = false;
+        btn.textContent = '提交紀錄並存檔';
+      });
+    }
+
+    // === 讀取紀錄與報表產生 ===
+    function loadRecords() {
+      const container = document.getElementById('recordsContainer');
+      container.innerHTML = '載入紀錄中...';
+      fetch(GAS_URL)
+        .then(r => r.json())
+        .then(res => {
+          if (res.success) {
+            allRecords = res.data;
+            renderRecords();
+          } else {
+            container.innerHTML = `<span style="color:red;">${res.message}</span>`;
+          }
+        })
+        .catch(() => { container.innerHTML = '<span style="color:red;">讀取失敗，請檢查 GAS 網址</span>'; });
+    }
+
+    function renderRecords() {
+      const fT = document.getElementById('filterTerminal').value;
+      const fS = document.getElementById('filterShift').value;
+      const list = allRecords.filter(r => (!fT || r.terminal === fT) && (!fS || r.shift === fS));
+      const container = document.getElementById('recordsContainer');
+
+      if (list.length === 0) {
+        container.innerHTML = '<div style="padding:20px; color:#666;">尚無符合條件的訓練紀錄</div>';
+        return;
+      }
+
+      container.innerHTML = list.map((r, idx) => `
+        <div class="record-card">
+          <div class="record-title">${r.course}</div>
+          <div class="record-meta">
+            📅 ${r.date} (${r.timeRange}) 📍 ${r.terminal}・${r.shift}<br>
+            🏢 地點：${r.location} 👥 人數：${r.count} 人<br>
+            👤 人員：${r.names}
+          </div>
+          <button class="btn-report" onclick='openReport(${JSON.stringify(r).replace(/'/g, "&#39;")})'>📄 產生 A4 報表 / 列印</button>
+        </div>
+      `).join('');
+    }
+
+    function openReport(r) {
+      document.getElementById('reportContent').innerHTML = `
+        <h2 style="text-align:center; margin:0 0 6px 0;">現場職業安全衛生教育訓練紀錄表</h2>
+        <div style="text-align:right; font-size:12px; margin-bottom:8px;">紀錄編號：${r.id}</div>
+        <table class="report-table">
+          <tr>
+            <th>受訓日期</th><td>${r.date}</td>
+            <th>受訓時間</th><td>${r.timeRange}</td>
+          </tr>
+          <tr>
+            <th>航廈 / 班別</th><td>${r.terminal} － ${r.shift}</td>
+            <th>受訓人數</th><td>${r.count} 人</td>
+          </tr>
+          <tr>
+            <th>作業類別</th><td>${r.category}</td>
+            <th>受訓地點</th><td>${r.location}</td>
+          </tr>
+          <tr>
+            <th>訓練課程</th><td colspan="3"><strong>${r.course}</strong></td>
+          </tr>
+          <tr>
+            <th>受訓人員<br>姓名</th><td colspan="3" style="line-height:1.6;">${r.names}</td>
+          </tr>
+          <tr>
+            <th>現場照片</th>
+            <td colspan="3" style="text-align:center;">
+              ${r.photoUrl ? `<img src="${r.photoUrl}" class="report-img">` : '（未上傳照片）'}
+            </td>
+          </tr>
+          <tr>
+            <th>簽名確認</th>
+            <td colspan="3">
+              ${r.signUrl ? `<img src="${r.signUrl}" class="report-sign">` : '（無簽名）'}
+              <div style="font-size:12px; color:#555; margin-top:4px;">填報時間：${r.createdAt}</div>
+            </td>
+          </tr>
+        </table>
+      `;
+      document.getElementById('reportModal').classList.add('active');
+    }
+  </script>
+</body>
+</html>
