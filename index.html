@@ -5,62 +5,108 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>現場教育訓練紀錄與報表系統</title>
   <style>
-    :root { --primary: #0056b3; --green: #28a745; --bg: #f4f7f6; }
+    :root { --primary: #0056b3; --green: #28a745; --red: #dc3545; }
     * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', '微軟正黑體', sans-serif; background: var(--bg); margin: 0; padding: 15px; color: #333; }
-    .container { max-width: 720px; margin: 0 auto; }
+    body {
+      background-image: url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?q=80&w=2074&auto=format&fit=crop');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      font-family: 'Segoe UI', '微軟正黑體', sans-serif;
+      margin: 0;
+      padding: 15px;
+      color: #333;
+      min-height: 100vh;
+      position: relative;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.45);
+      z-index: -1;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.96);
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.25);
+    }
 
-    /* 頁首與頁籤 */
-    .header { background: linear-gradient(135deg, #0056b3, #007bff); color: #fff; padding: 18px 20px; border-radius: 12px; margin-bottom: 16px; text-align: center; box-shadow: 0 4px 12px rgba(0,86,179,0.2); }
-    .header h1 { margin: 0; font-size: 1.35em; }
-    .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
-    .tab-btn { flex: 1; padding: 12px; border: 2px solid var(--primary); background: #fff; color: var(--primary); border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; }
+    .logo-img { max-height: 65px; display: block; margin: 0 auto 10px auto; }
+    .main-title { text-align: center; color: #2c3e50; margin: 0 0 18px 0; font-size: 1.55em; font-weight: 700; }
+
+    .tabs { display: flex; gap: 10px; margin-bottom: 18px; }
+    .tab-btn { flex: 1; padding: 11px; border: 2px solid var(--primary); background: #fff; color: var(--primary); border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; }
     .tab-btn.active { background: var(--primary); color: #fff; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
-    /* 表單卡片 */
-    .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
     .form-group { margin-bottom: 14px; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .loc-row { display: grid; grid-template-columns: 120px 1fr; gap: 8px; }
     label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; color: #2c3e50; }
-    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #ced4da; border-radius: 8px; font-size: 15px; font-family: inherit; }
-    textarea { resize: vertical; min-height: 75px; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid #ced4da; border-radius: 8px; font-size: 15px; font-family: inherit; background: #fff; }
+
+    /* 受訓人員簽名列表 */
+    .trainee-list { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+    .trainee-item { display: flex; align-items: center; justify-content: space-between; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 8px 12px; gap: 10px; }
+    .trainee-name { font-weight: 700; font-size: 15px; flex: 1; }
+    .trainee-sign-thumb { height: 42px; max-width: 110px; background: #fff; border: 1px solid #ccc; border-radius: 4px; object-fit: contain; }
+    .btn-add-trainee { width: 100%; padding: 10px; background: #e8f4fd; color: var(--primary); border: 2px dashed var(--primary); border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+    .btn-del { background: var(--red); color: #fff; border: none; padding: 5px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+
+    /* 多張照片預覽網格 */
+    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .photo-item { position: relative; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; background: #f8f9fa; aspect-ratio: 4 / 3; }
+    .photo-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-del-btn { position: absolute; top: 4px; right: 4px; background: rgba(220,53,69,0.9); color: #fff; border: none; border-radius: 50%; width: 24px; height: 24px; font-size: 14px; line-height: 24px; text-align: center; cursor: pointer; padding: 0; }
 
     /* 簽名板 */
     .sign-wrapper { border: 2px dashed #adb5bd; border-radius: 8px; background: #fafafa; position: relative; touch-action: none; }
-    canvas#signCanvas { width: 100%; height: 180px; display: block; cursor: crosshair; }
+    canvas.sign-canvas { width: 100%; height: 170px; display: block; cursor: crosshair; }
     .sign-tools { display: flex; justify-content: flex-end; margin-top: 6px; }
     .btn-clear { background: #6c757d; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; }
 
-    /* 照片預覽 */
-    .photo-preview { margin-top: 10px; max-width: 100%; max-height: 240px; border-radius: 8px; display: none; border: 1px solid #ddd; }
-
-    /* 送出按鈕 */
-    .btn-submit { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .btn-submit { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 8px; }
     .btn-submit:disabled { background: #99b8d9; cursor: not-allowed; }
 
     /* 歷史紀錄卡片 */
-    .record-card { background: #fff; border-radius: 10px; padding: 15px; margin-bottom: 12px; border-left: 5px solid var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+    .record-card { background: #fff; border-radius: 10px; padding: 15px; margin-bottom: 12px; border: 1px solid #e9ecef; border-left: 5px solid var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
     .record-title { font-weight: bold; font-size: 16px; color: var(--primary); margin-bottom: 6px; }
     .record-meta { font-size: 13px; color: #555; line-height: 1.6; }
     .btn-report { margin-top: 10px; background: var(--green); color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; }
 
-    /* 報表預覽 Modal */
+    /* Modal 共用 */
     .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 9999; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 20px 10px; }
     .modal-overlay.active { display: flex; }
+    .modal-box { background: #fff; width: 100%; max-width: 480px; padding: 20px; border-radius: 12px; margin-top: 30px; }
     .report-sheet { background: #fff; width: 100%; max-width: 780px; padding: 28px; border-radius: 8px; color: #000; }
     .report-actions { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 16px; }
-    .report-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-    .report-table th, .report-table td { border: 1px solid #000; padding: 10px; text-align: left; vertical-align: top; }
-    .report-table th { background: #f2f2f2; width: 18%; font-weight: bold; text-align: center; }
-    .report-img { max-width: 100%; max-height: 320px; display: block; margin: 8px auto; border: 1px solid #ccc; }
-    .report-sign { max-height: 90px; display: block; }
 
-    /* 列印專用樣式 (隱藏操作按鈕，只印出乾淨 A4 報表) */
+    /* A4 報表表格 */
+    .report-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    .report-table th, .report-table td { border: 1px solid #000; padding: 8px 10px; text-align: left; vertical-align: middle; }
+    .report-table th { background: #f2f2f2; width: 18%; font-weight: bold; text-align: center; }
+    .report-photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .report-photo-grid.single { grid-template-columns: 1fr; }
+    .report-img { width: 100%; max-height: 260px; object-fit: contain; display: block; border: 1px solid #ccc; }
+    .report-sign { max-height: 70px; display: block; }
+    .trainee-sign-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .trainee-sign-cell { border: 1px solid #999; padding: 6px; text-align: center; border-radius: 4px; }
+    .trainee-sign-cell img { max-height: 55px; max-width: 100%; display: block; margin: 4px auto 0 auto; }
+
+    @media (max-width: 600px) {
+      .container { padding: 16px; }
+      .form-row { grid-template-columns: 1fr; }
+      .photo-grid { grid-template-columns: repeat(2, 1fr); }
+      .trainee-sign-grid { grid-template-columns: repeat(2, 1fr); }
+    }
     @media print {
-      body { background: #fff; padding: 0; }
-      .container, .report-actions { display: none !important; }
+      body { background: #fff !important; padding: 0; }
+      body::before, .container, .report-actions { display: none !important; }
       .modal-overlay { position: static; background: none; padding: 0; display: block !important; }
       .report-sheet { box-shadow: none; padding: 0; max-width: 100%; }
     }
@@ -68,9 +114,8 @@
 </head>
 <body>
   <div class="container">
-    <div class="header">
-      <h1>📋 現場教育訓練紀錄系統</h1>
-    </div>
+    <img src="./logo.png" alt="信實集團Logo" class="logo-img" onerror="this.style.display='none'">
+    <h1 class="main-title">現場教育訓練紀錄系統</h1>
 
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('form', this)">📝 現場訓練填報</button>
@@ -79,7 +124,7 @@
 
     <!-- 頁籤 1：填報表單 -->
     <div id="tab-form" class="tab-content active">
-      <form id="trainingForm" class="card" onsubmit="submitForm(event)">
+      <form id="trainingForm" onsubmit="submitForm(event)">
         <div class="form-row">
           <div class="form-group">
             <label>航廈 *</label>
@@ -106,8 +151,8 @@
             <input type="date" id="trainDate" required>
           </div>
           <div class="form-group">
-            <label>受訓時間 *</label>
-            <input type="text" id="timeRange" placeholder="例：09:00-09:30" required>
+            <label>受訓時間 *（已自動帶入，可微調）</label>
+            <input type="text" id="timeRange" required>
           </div>
         </div>
 
@@ -130,35 +175,38 @@
           </select>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label>受訓地點 *</label>
-            <input type="text" id="location" placeholder="例：管制區北長廊A6廁所" required>
+        <div class="form-group">
+          <label>受訓地點 *</label>
+          <div class="loc-row">
+            <select id="locZone" required>
+              <option value="管制區">管制區</option>
+              <option value="非管制區">非管制區</option>
+            </select>
+            <input type="text" id="locDetail" placeholder="請輸入詳細地點（例：北長廊A6廁所）" required>
           </div>
-          <div class="form-group">
-            <label>受訓人數 *</label>
-            <input type="number" id="count" min="1" placeholder="輸入人數" required>
-          </div>
+        </div>
+
+        <!-- 受訓人員與個別簽名 -->
+        <div class="form-group">
+          <label>受訓人員簽到 *（目前人數：<span id="countDisplay" style="color:var(--primary);">0</span> 人）</label>
+          <button type="button" class="btn-add-trainee" onclick="openTraineeModal()">＋ 新增受訓人員並簽名</button>
+          <div id="traineeList" class="trainee-list"></div>
+        </div>
+
+        <!-- 多張原圖上傳 -->
+        <div class="form-group">
+          <label>現場教育訓練照片（原圖上傳，可多選，已選 <span id="photoCount" style="color:var(--primary);">0</span> 張）</label>
+          <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotos(event)">
+          <div id="photoGrid" class="photo-grid"></div>
         </div>
 
         <div class="form-group">
-          <label>受訓人員姓名 *</label>
-          <textarea id="names" placeholder="請輸入受訓人員姓名（以頓號或空白分隔，例：王小明、林小華）" required></textarea>
-        </div>
-
-        <div class="form-group">
-          <label>現場教育訓練照片（自動壓縮上傳）</label>
-          <input type="file" id="photoInput" accept="image/*" capture="environment" onchange="handlePhoto(event)">
-          <img id="photoPreview" class="photo-preview" alt="照片預覽">
-        </div>
-
-        <div class="form-group">
-          <label>講師／受訓代表簽名 *</label>
+          <label>講師／帶領幹部簽名 *</label>
           <div class="sign-wrapper">
-            <canvas id="signCanvas"></canvas>
+            <canvas id="instructorCanvas" class="sign-canvas"></canvas>
           </div>
           <div class="sign-tools">
-            <button type="button" class="btn-clear" onclick="clearSign()">清除重簽</button>
+            <button type="button" class="btn-clear" onclick="clearInstructorSign()">清除重簽</button>
           </div>
         </div>
 
@@ -168,22 +216,44 @@
 
     <!-- 頁籤 2：歷史紀錄與報表 -->
     <div id="tab-list" class="tab-content">
-      <div class="card" style="padding:12px;">
-        <div class="form-row">
-          <select id="filterTerminal" onchange="renderRecords()">
-            <option value="">全部航廈</option>
-            <option value="一航">一航</option>
-            <option value="二航">二航</option>
-          </select>
-          <select id="filterShift" onchange="renderRecords()">
-            <option value="">全部班別</option>
-            <option value="早班">早班</option>
-            <option value="中班">中班</option>
-            <option value="夜班">夜班</option>
-          </select>
-        </div>
+      <div class="form-row" style="margin-bottom:14px;">
+        <select id="filterTerminal" onchange="renderRecords()">
+          <option value="">全部航廈</option>
+          <option value="一航">一航</option>
+          <option value="二航">二航</option>
+        </select>
+        <select id="filterShift" onchange="renderRecords()">
+          <option value="">全部班別</option>
+          <option value="早班">早班</option>
+          <option value="中班">中班</option>
+          <option value="夜班">夜班</option>
+        </select>
       </div>
       <div id="recordsContainer" style="text-align:center; padding:30px; color:#666;">載入紀錄中...</div>
+    </div>
+  </div>
+
+  <!-- 受訓人員簽名 Modal -->
+  <div class="modal-overlay" id="traineeModal">
+    <div class="modal-box">
+      <h3 style="margin:0 0 14px 0; color:var(--primary);">✍️ 受訓人員簽到</h3>
+      <div class="form-group">
+        <label>受訓人員姓名 *</label>
+        <input type="text" id="modalTraineeName" placeholder="請輸入姓名">
+      </div>
+      <div class="form-group">
+        <label>本人親筆簽名 *</label>
+        <div class="sign-wrapper">
+          <canvas id="traineeCanvas" class="sign-canvas"></canvas>
+        </div>
+        <div class="sign-tools">
+          <button type="button" class="btn-clear" onclick="clearTraineeSign()">清除重簽</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <button type="button" class="btn-clear" style="padding:10px;" onclick="closeTraineeModal()">取消</button>
+        <button type="button" class="btn-submit" style="margin:0; padding:10px;" onclick="saveTrainee()">確認加入</button>
+      </div>
     </div>
   </div>
 
@@ -202,7 +272,6 @@
     // ⚠️ 請貼上您的 Apps Script 網頁應用程式網址
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbx__FfBirGORZ_WOQ1dYPa3XC285SNBsOj7uA9VM4xKTC9uVit4imFiIgM7zBxdFSwnBA/exec';
 
-    // 內建 SOP 課程選單
     const COURSE_MAP = {
       "一般清潔作業": [
         "廁所清潔作業 (含KPI 6+1/耗材)", "地面清洗作業", "環境除臭及消毒作業",
@@ -229,14 +298,19 @@
       ]
     };
 
-    let compressedPhotoBase64 = "";
+    let uploadedPhotos = []; // [{ name, base64 }]
+    let trainees = [];       // [{ name, signBase64 }]
     let allRecords = [];
-    let isDrawing = false, hasSigned = false;
 
-    // 預設帶入今天日期
-    document.getElementById('trainDate').valueAsDate = new Date();
+    function setAutoDateTime() {
+      const now = new Date();
+      const end = new Date(now.getTime() + 30 * 60000);
+      const pad = n => String(n).padStart(2, '0');
+      document.getElementById('trainDate').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      document.getElementById('timeRange').value = `${pad(now.getHours())}:${pad(now.getMinutes())}-${pad(end.getHours())}:${pad(end.getMinutes())}`;
+    }
+    setAutoDateTime();
 
-    // 連動更新課程下拉選單
     function updateCourseOptions() {
       const cat = document.getElementById('category').value;
       const sel = document.getElementById('course');
@@ -251,7 +325,6 @@
       }
     }
 
-    // 頁籤切換
     function switchTab(name, btn) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
@@ -260,74 +333,128 @@
       if (name === 'list') loadRecords();
     }
 
-    // === 簽名板初始化 (支援滑鼠與手機觸控) ===
-    const canvas = document.getElementById('signCanvas');
-    const ctx = canvas.getContext('2d');
-    function resizeCanvas() {
-      const ratio = Math.max(window.devicePixelRatio || 1, 1);
-      canvas.width = canvas.offsetWidth * ratio;
-      canvas.height = canvas.offsetHeight * ratio;
-      ctx.scale(ratio, ratio);
-      ctx.lineWidth = 2.5;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#000';
-    }
-    window.addEventListener('load', resizeCanvas);
+    // === 簽名板工具 ===
+    function createSignPad(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+      let signed = false;
 
-    function getPos(e) {
-      const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return { x: clientX - rect.left, y: clientY - rect.top };
-    }
-    function startDraw(e) { e.preventDefault(); isDrawing = true; hasSigned = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
-    function draw(e) { if (!isDrawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
-    function endDraw() { isDrawing = false; }
+      function resize() {
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        canvas.width = canvas.offsetWidth * ratio;
+        canvas.height = canvas.offsetHeight * ratio;
+        ctx.scale(ratio, ratio);
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#000';
+      }
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: cx - rect.left, y: cy - rect.top };
+      }
+      function start(e) { e.preventDefault(); drawing = true; signed = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+      function move(e) { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+      function end() { drawing = false; }
 
-    canvas.addEventListener('mousedown', startDraw);
-    canvas.addEventListener('mousemove', draw);
-    canvas.addEventListener('mouseup', endDraw);
-    canvas.addEventListener('touchstart', startDraw, { passive: false });
-    canvas.addEventListener('touchmove', draw, { passive: false });
-    canvas.addEventListener('touchend', endDraw);
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      canvas.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', end);
 
-    function clearSign() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      hasSigned = false;
-    }
-
-    // === 照片自動壓縮 (最大寬度 1000px，品質 0.7) ===
-    function handlePhoto(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(ev) {
-        const img = new Image();
-        img.onload = function() {
-          const maxW = 1000;
-          const scale = img.width > maxW ? maxW / img.width : 1;
-          const c = document.createElement('canvas');
-          c.width = img.width * scale;
-          c.height = img.height * scale;
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          compressedPhotoBase64 = c.toDataURL('image/jpeg', 0.7);
-          const preview = document.getElementById('photoPreview');
-          preview.src = compressedPhotoBase64;
-          preview.style.display = 'block';
-        };
-        img.src = ev.target.result;
+      return {
+        resize,
+        clear: () => { ctx.clearRect(0, 0, canvas.width, canvas.height); signed = false; },
+        isSigned: () => signed,
+        toDataURL: () => canvas.toDataURL('image/png')
       };
-      reader.readAsDataURL(file);
+    }
+
+    const instructorPad = createSignPad('instructorCanvas');
+    const traineePad = createSignPad('traineeCanvas');
+    window.addEventListener('load', () => instructorPad.resize());
+
+    function clearInstructorSign() { instructorPad.clear(); }
+    function clearTraineeSign() { traineePad.clear(); }
+
+    // === 受訓人員簽名 Modal ===
+    function openTraineeModal() {
+      document.getElementById('modalTraineeName').value = '';
+      document.getElementById('traineeModal').classList.add('active');
+      setTimeout(() => { traineePad.resize(); traineePad.clear(); }, 50);
+    }
+    function closeTraineeModal() {
+      document.getElementById('traineeModal').classList.remove('active');
+    }
+    function saveTrainee() {
+      const name = document.getElementById('modalTraineeName').value.trim();
+      if (!name) { alert('請輸入受訓人員姓名！'); return; }
+      if (!traineePad.isSigned()) { alert('請受訓人員完成簽名！'); return; }
+
+      trainees.push({ name, signBase64: traineePad.toDataURL() });
+      renderTrainees();
+      closeTraineeModal();
+    }
+    function removeTrainee(idx) {
+      trainees.splice(idx, 1);
+      renderTrainees();
+    }
+    function renderTrainees() {
+      document.getElementById('countDisplay').textContent = trainees.length;
+      document.getElementById('traineeList').innerHTML = trainees.map((t, idx) => `
+        <div class="trainee-item">
+          <div class="trainee-name">${idx + 1}. ${t.name}</div>
+          <img src="${t.signBase64}" class="trainee-sign-thumb" alt="簽名">
+          <button type="button" class="btn-del" onclick="removeTrainee(${idx})">刪除</button>
+        </div>
+      `).join('');
+    }
+
+    // === 多張照片原圖讀取（不壓縮，支援分批加入與單張刪除） ===
+    function handlePhotos(e) {
+      const files = Array.from(e.target.files);
+      if (files.length === 0) return;
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          uploadedPhotos.push({ name: file.name, base64: ev.target.result });
+          renderPhotos();
+        };
+        reader.readAsDataURL(file);
+      });
+      // 清空 input 以便重複選擇其他照片
+      e.target.value = '';
+    }
+
+    function removePhoto(idx) {
+      uploadedPhotos.splice(idx, 1);
+      renderPhotos();
+    }
+
+    function renderPhotos() {
+      document.getElementById('photoCount').textContent = uploadedPhotos.length;
+      document.getElementById('photoGrid').innerHTML = uploadedPhotos.map((ph, idx) => `
+        <div class="photo-item">
+          <img src="${ph.base64}" alt="照片${idx + 1}">
+          <button type="button" class="photo-del-btn" onclick="removePhoto(${idx})">&times;</button>
+        </div>
+      `).join('');
     }
 
     // === 提交表單 ===
     function submitForm(e) {
       e.preventDefault();
-      if (!hasSigned) { alert('請先在簽名區完成簽名！'); return; }
+      if (trainees.length === 0) { alert('請至少新增一位受訓人員並完成簽名！'); return; }
+      if (!instructorPad.isSigned()) { alert('請講師／帶領幹部完成簽名！'); return; }
 
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
-      btn.textContent = '資料與照片上傳中，請稍候...';
+      btn.textContent = '資料、多張照片與簽名上傳中，請稍候...';
 
       const payload = {
         terminal: document.getElementById('terminal').value,
@@ -336,11 +463,10 @@
         timeRange: document.getElementById('timeRange').value,
         category: document.getElementById('category').value,
         course: document.getElementById('course').value,
-        location: document.getElementById('location').value,
-        count: document.getElementById('count').value,
-        names: document.getElementById('names').value,
-        photoBase64: compressedPhotoBase64,
-        signBase64: canvas.toDataURL('image/png')
+        location: document.getElementById('locZone').value + ' ' + document.getElementById('locDetail').value.trim(),
+        trainees: trainees,
+        photos: uploadedPhotos,
+        signBase64: instructorPad.toDataURL()
       };
 
       fetch(GAS_URL, {
@@ -353,34 +479,32 @@
         if (res.success) {
           alert(`✅ 教育訓練紀錄已建檔！\n編號：${res.id}`);
           document.getElementById('trainingForm').reset();
-          document.getElementById('trainDate').valueAsDate = new Date();
-          document.getElementById('photoPreview').style.display = 'none';
-          compressedPhotoBase64 = "";
-          clearSign();
+          setAutoDateTime();
+          uploadedPhotos = [];
+          renderPhotos();
+          trainees = [];
+          renderTrainees();
+          instructorPad.clear();
         } else {
           alert('❌ 上傳失敗：' + res.message);
         }
       })
-      .catch(() => alert('❌ 網路錯誤，請稍後再試'))
+      .catch(() => alert('❌ 網路錯誤或原圖總容量超過限制，請減少照片張數後再試'))
       .finally(() => {
         btn.disabled = false;
         btn.textContent = '提交紀錄並存檔';
       });
     }
 
-    // === 讀取紀錄與報表產生 ===
+    // === 讀取紀錄與 A4 報表 ===
     function loadRecords() {
       const container = document.getElementById('recordsContainer');
       container.innerHTML = '載入紀錄中...';
       fetch(GAS_URL)
         .then(r => r.json())
         .then(res => {
-          if (res.success) {
-            allRecords = res.data;
-            renderRecords();
-          } else {
-            container.innerHTML = `<span style="color:red;">${res.message}</span>`;
-          }
+          if (res.success) { allRecords = res.data; renderRecords(); }
+          else container.innerHTML = `<span style="color:red;">${res.message}</span>`;
         })
         .catch(() => { container.innerHTML = '<span style="color:red;">讀取失敗，請檢查 GAS 網址</span>'; });
     }
@@ -396,12 +520,12 @@
         return;
       }
 
-      container.innerHTML = list.map((r, idx) => `
+      container.innerHTML = list.map(r => `
         <div class="record-card">
           <div class="record-title">${r.course}</div>
           <div class="record-meta">
             📅 ${r.date} (${r.timeRange}) 📍 ${r.terminal}・${r.shift}<br>
-            🏢 地點：${r.location} 👥 人數：${r.count} 人<br>
+            🏢 地點：${r.location} 👥 人數：${r.count} 人 📷 照片：${(r.photoUrls || []).length} 張<br>
             👤 人員：${r.names}
           </div>
           <button class="btn-report" onclick='openReport(${JSON.stringify(r).replace(/'/g, "&#39;")})'>📄 產生 A4 報表 / 列印</button>
@@ -410,9 +534,32 @@
     }
 
     function openReport(r) {
+      let traineeSignHtml = r.names || '（無）';
+      if (r.trainees && r.trainees.length > 0) {
+        traineeSignHtml = `<div class="trainee-sign-grid">` +
+          r.trainees.map((t, i) => `
+            <div class="trainee-sign-cell">
+              <div style="font-weight:bold; font-size:13px;">${i + 1}. ${t.name}</div>
+              ${t.signUrl ? `<img src="${t.signUrl}" alt="${t.name}簽名">` : ''}
+            </div>
+          `).join('') + `</div>`;
+      }
+
+      const photos = r.photoUrls || [];
+      let photoHtml = '（未上傳照片）';
+      if (photos.length > 0) {
+        const singleClass = photos.length === 1 ? 'single' : '';
+        photoHtml = `<div class="report-photo-grid ${singleClass}">` +
+          photos.map((url, idx) => `<img src="${url}" class="report-img" alt="現場照片${idx + 1}">`).join('') +
+          `</div>`;
+      }
+
       document.getElementById('reportContent').innerHTML = `
-        <h2 style="text-align:center; margin:0 0 6px 0;">現場職業安全衛生教育訓練紀錄表</h2>
-        <div style="text-align:right; font-size:12px; margin-bottom:8px;">紀錄編號：${r.id}</div>
+        <div style="text-align:center; margin-bottom:6px;">
+          <img src="./logo.png" style="max-height:48px;" onerror="this.style.display='none'">
+          <h2 style="margin:4px 0;">現場職業安全衛生教育訓練紀錄表</h2>
+        </div>
+        <div style="text-align:right; font-size:12px; margin-bottom:6px;">紀錄編號：${r.id}</div>
         <table class="report-table">
           <tr>
             <th>受訓日期</th><td>${r.date}</td>
@@ -430,16 +577,14 @@
             <th>訓練課程</th><td colspan="3"><strong>${r.course}</strong></td>
           </tr>
           <tr>
-            <th>受訓人員<br>姓名</th><td colspan="3" style="line-height:1.6;">${r.names}</td>
+            <th>受訓人員<br>簽到欄</th><td colspan="3">${traineeSignHtml}</td>
           </tr>
           <tr>
-            <th>現場照片</th>
-            <td colspan="3" style="text-align:center;">
-              ${r.photoUrl ? `<img src="${r.photoUrl}" class="report-img">` : '（未上傳照片）'}
-            </td>
+            <th>現場照片<br>（共 ${photos.length} 張）</th>
+            <td colspan="3">${photoHtml}</td>
           </tr>
           <tr>
-            <th>簽名確認</th>
+            <th>講師／幹部<br>簽名確認</th>
             <td colspan="3">
               ${r.signUrl ? `<img src="${r.signUrl}" class="report-sign">` : '（無簽名）'}
               <div style="font-size:12px; color:#555; margin-top:4px;">填報時間：${r.createdAt}</div>
